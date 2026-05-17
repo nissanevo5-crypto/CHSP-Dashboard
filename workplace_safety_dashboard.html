@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Workplace Safety Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f4f3f0;--surface:#fff;--surface2:#f0efe9;--border:#dddbd3;
+    --text:#1a1917;--text2:#6b6860;--text3:#9c9a94;
+    --red:#c0392b;--red-bg:#fdf0ee;--blue:#1a5fa8;--blue-bg:#eaf2fc;
+    --green:#2e7d32;--green-bg:#edf7ed;--amber:#b45309;--amber-bg:#fef9ec;
+    --lag:#e24b4a;--lead:#378add;--radius:10px;--rsm:6px;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  .page{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+
+  /* SIDEBAR */
+  .sidebar{background:#1a1917;color:#fff;padding:1.25rem 1rem;display:flex;flex-direction:column;gap:1.1rem;position:sticky;top:0;height:100vh;overflow-y:auto}
+  .slogo{display:flex;align-items:center;gap:8px;padding-bottom:.9rem;border-bottom:1px solid rgba(255,255,255,.08)}
+  .slogo-icon{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,#1a5fa8,#378add);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;flex-shrink:0}
+  .slogo-title{font-size:12px;font-weight:600;color:#fff}
+  .slogo-sub{font-size:9px;color:rgba(255,255,255,.35);margin-top:1px}
+  .ssec{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.28);margin-bottom:.3rem;display:flex;align-items:center;gap:5px}
+  .skpi{padding:.5rem .65rem;border-radius:var(--rsm);margin-bottom:3px;display:flex;align-items:center;gap:8px}
+  .skpi.lag{border-left:2px solid var(--lag)}
+  .skpi.lead{border-left:2px solid var(--lead)}
+  .skpi-ico{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+  .skpi-body{flex:1;min-width:0}
+  .skpi-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:rgba(255,255,255,.38);margin-bottom:1px}
+  .skpi-val{font-size:15px;font-weight:600;color:#fff;font-family:'DM Mono',monospace}
+  .skpi-d{font-size:9px;margin-top:1px}
+  .skpi-d.good{color:#7bc67e}.skpi-d.bad{color:#f28b82}.skpi-d.warn{color:#ffcc80}.skpi-d.neutral{color:rgba(255,255,255,.32)}
+  .sedit{margin-top:auto;width:100%;padding:7px;border-radius:var(--rsm);border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#fff;font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px}
+  .sedit:hover{background:rgba(255,255,255,.1)}
+  .sfooter{font-size:9px;color:rgba(255,255,255,.16);text-align:center;padding-top:.55rem;border-top:1px solid rgba(255,255,255,.07)}
+
+  /* MAIN */
+  .main{padding:1.25rem 1.4rem;overflow-y:auto}
+  .mhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:.9rem;flex-wrap:wrap;gap:8px}
+  .mtitle{font-size:15px;font-weight:600;display:flex;align-items:center;gap:7px}
+  .mtitle-icon{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#1a5fa8,#60b4f0);display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff}
+  .msub{font-size:11px;color:var(--text2);margin-top:2px}
+  .livebadge{font-size:10px;padding:3px 10px;border-radius:20px;background:var(--green-bg);color:var(--green);font-weight:600;display:flex;align-items:center;gap:4px}
+
+  /* STATUS PILLS */
+  .pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:.9rem}
+  .pill{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:500;border:.5px solid transparent}
+  .pill.green{background:var(--green-bg);color:var(--green);border-color:#bcd9a0}
+  .pill.blue{background:var(--blue-bg);color:var(--blue);border-color:#b8d4f0}
+  .pill.red{background:var(--red-bg);color:var(--red);border-color:#f5b8b8}
+  .pill.amber{background:var(--amber-bg);color:var(--amber);border-color:#f0d0a0}
+
+  /* SAFETY REMINDERS */
+  .reminders{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:.9rem}
+  .rem{background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius);padding:.65rem .8rem;display:flex;align-items:flex-start;gap:8px}
+  .rem-ico{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+  .rem-title{font-size:11px;font-weight:600;color:var(--text);margin-bottom:2px}
+  .rem-text{font-size:10px;color:var(--text2);line-height:1.4}
+
+  /* SECTION LABELS */
+  .slbl{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;display:flex;align-items:center;gap:7px;margin:.85rem 0 .5rem}
+  .slbl.lag{color:var(--red)}.slbl.lead{color:var(--blue)}.slbl.ov{color:var(--text3)}
+  .sline{flex:1;height:1px;background:currentColor;opacity:.18}
+
+  /* KPI ROWS */
+  .krow{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin-bottom:.35rem}
+  .krow.l4{grid-template-columns:repeat(4,1fr)}
+  .kpi{background:var(--surface);border-radius:var(--radius);padding:.65rem .8rem;border:.5px solid var(--border);position:relative;overflow:hidden}
+  .kpi.lag{border-top:3px solid var(--lag)}.kpi.lead{border-top:3px solid var(--lead)}
+  .kpi-bg-icon{position:absolute;right:-2px;top:50%;transform:translateY(-50%);font-size:40px;opacity:.055;pointer-events:none}
+  .kpi-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:var(--text3);margin-bottom:3px;display:flex;align-items:center;gap:4px}
+  .kpi-lbl-badge{width:15px;height:15px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+  .kpi-val{font-size:18px;font-weight:600;color:var(--text);font-family:'DM Mono',monospace;margin-bottom:2px}
+  .kpi-d{font-size:9px;display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+  .kpi-d.good{color:var(--green)}.kpi-d.bad{color:var(--red)}.kpi-d.warn{color:var(--amber)}.kpi-d.neutral{color:var(--text3)}
+
+  /* CHARTS */
+  .cgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .cc{background:var(--surface);border-radius:var(--radius);border:.5px solid var(--border);padding:.85rem .95rem}
+  .ct{font-size:11px;font-weight:600;color:var(--text);margin-bottom:2px;display:flex;align-items:center;gap:5px}
+  .ct-ico{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+  .cs{font-size:10px;color:var(--text3);margin-bottom:8px}
+  .leg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:7px;font-size:10px;color:var(--text2)}
+  .leg span{display:flex;align-items:center;gap:3px}
+  .ld{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+  .ytdr{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+  .ytdl{font-size:10px;color:var(--text2);width:115px;flex-shrink:0;display:flex;align-items:center;gap:4px}
+  .ytdbg{flex:1;height:6px;background:var(--surface2);border-radius:4px;overflow:hidden}
+  .ytdf{height:100%;border-radius:4px}
+  .ytdv{font-size:10px;font-weight:500;width:20px;text-align:right}
+  .prow{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+  .pl{font-size:10px;color:var(--text2);width:145px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:3px}
+  .pbg{flex:1;height:6px;background:var(--surface2);border-radius:4px;overflow:hidden}
+  .pf{height:100%;border-radius:4px}
+  .ppct{font-size:10px;font-weight:600;width:30px;text-align:right}
+  .grow{display:flex;gap:7px;margin-bottom:9px}
+  .gh{flex:1;border-radius:var(--rsm);padding:7px;text-align:center}
+  .gh.m{background:var(--blue-bg)}.gh.f{background:#fbeaf0}
+  .gn{font-size:18px;font-weight:600;font-family:'DM Mono',monospace}
+  .gn.m{color:var(--blue)}.gn.f{color:#993556}
+  .gl{font-size:9px;margin-top:2px;display:flex;align-items:center;justify-content:center;gap:3px}
+  .gl.m{color:var(--blue)}.gl.f{color:#993556}
+  .gbar{display:flex;height:6px;border-radius:4px;overflow:hidden;margin-top:8px}
+  .gbm{background:#378ADD}.gbf{flex:1;background:#D4537E}
+  .gpct{display:flex;justify-content:space-between;font-size:9px;margin-top:3px}
+  .gpct span:first-child{color:var(--blue)}.gpct span:last-child{color:#993556}
+  .itbl{width:100%;border-collapse:collapse;font-size:10px}
+  .itbl th{font-size:9px;color:var(--text3);text-align:left;padding:0 5px 5px 0;font-weight:500;border-bottom:.5px solid var(--border);text-transform:uppercase;letter-spacing:.04em}
+  .itbl td{padding:5px 5px 5px 0;border-bottom:.5px solid #f0efe9;color:var(--text)}
+  .itbl tr:last-child td{border-bottom:none}
+  .sev{font-size:9px;padding:2px 6px;border-radius:20px;font-weight:600;display:inline-flex;align-items:center;gap:3px}
+  .sev.low{background:var(--green-bg);color:var(--green)}
+  .sev.med{background:var(--amber-bg);color:var(--amber)}
+  .sev.high{background:var(--red-bg);color:var(--red)}
+
+  /* OVERLAY */
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:flex-start;justify-content:center;padding:2rem;overflow-y:auto}
+  .overlay.open{display:flex}
+  .panel{background:var(--surface);border-radius:14px;border:.5px solid var(--border);padding:1.5rem;width:100%;max-width:620px;margin:auto;box-shadow:0 20px 60px rgba(0,0,0,.12)}
+  .ptitle{font-size:14px;font-weight:600;margin-bottom:1rem;display:flex;align-items:center;gap:7px}
+  .ptabs{display:flex;border:.5px solid var(--border);border-radius:var(--rsm);overflow:hidden;margin-bottom:1.1rem}
+  .ptab{flex:1;padding:6px 3px;font-size:10px;background:transparent;border:none;color:var(--text2);cursor:pointer;text-align:center;font-family:'DM Sans',sans-serif}
+  .ptab.active{background:var(--surface2);color:var(--text);font-weight:600}
+  .tbc{display:none}.tbc.active{display:block}
+  .phd{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin:1rem 0 .45rem;border-top:.5px solid var(--border);padding-top:.7rem}
+  .phd:first-child{margin-top:0;border-top:none;padding-top:0}
+  .fr2{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px}
+  .fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px}
+  .fr4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:7px}
+  .pf2{display:flex;flex-direction:column;gap:3px}
+  .pf2 label{font-size:10px;color:var(--text3)}
+  .pf2 input,.pf2 select{padding:5px 7px;border-radius:var(--rsm);border:.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:11px;font-family:'DM Sans',sans-serif;width:100%}
+  .pf2 input:focus,.pf2 select:focus{outline:none;border-color:#888}
+  .mg5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:5px}
+  .mc{display:flex;flex-direction:column;gap:2px}
+  .mc label{font-size:9px;color:var(--text3);text-align:center}
+  .mc input{padding:4px 2px;border-radius:var(--rsm);border:.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:10px;text-align:center;font-family:'DM Mono',monospace;width:100%}
+  .hintbox{font-size:10px;color:var(--blue);margin-bottom:.65rem;padding:.45rem .7rem;background:var(--blue-bg);border-radius:var(--rsm);border-left:3px solid var(--blue);display:flex;align-items:center;gap:6px}
+  .icard{border:.5px solid var(--border);border-radius:var(--rsm);padding:.65rem;margin-bottom:7px}
+  .ichd{font-size:9px;font-weight:600;color:var(--text3);margin-bottom:5px}
+  .addbtn{font-size:11px;padding:5px 10px;border-radius:var(--rsm);border:.5px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;width:100%;margin-bottom:.4rem;font-family:'DM Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:4px}
+  .addbtn:hover{background:var(--surface2)}
+  .delbtn{font-size:9px;color:var(--text3);background:none;border:none;cursor:pointer;float:right}
+  .pact{display:flex;gap:7px;margin-top:1.25rem;justify-content:flex-end}
+  .bcancel{font-size:12px;padding:7px 14px;border-radius:var(--rsm);border:.5px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-family:'DM Sans',sans-serif}
+  .bsave{font-size:12px;padding:7px 18px;border-radius:var(--rsm);border:none;background:var(--blue);color:#fff;cursor:pointer;font-weight:600;font-family:'DM Sans',sans-serif}
+  .bsave:hover{background:#134d8a}
+
+  @media print{
+    @page{size:A4 landscape;margin:8mm}
+    .sedit,.overlay{display:none!important}
+    .page{grid-template-columns:180px 1fr}
+    .sidebar{position:relative;height:auto}
+  }
+  @media(max-width:900px){
+    .page{grid-template-columns:1fr}
+    .sidebar{position:relative;height:auto;flex-direction:row;flex-wrap:wrap;padding:1rem}
+    .cgrid{grid-template-columns:1fr 1fr}
+    .krow{grid-template-columns:repeat(4,1fr)}
+    .reminders{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="slogo">
+      <div class="slogo-icon"><i class="ti ti-shield-check"></i></div>
+      <div><div class="slogo-title">Safety Dashboard</div><div class="slogo-sub" id="s-period">May 2026</div></div>
+    </div>
+    <div><div class="ssec"><i class="ti ti-trending-down" style="font-size:11px"></i> Lagging</div><div id="sidebar-lag"></div></div>
+    <div><div class="ssec"><i class="ti ti-trending-up" style="font-size:11px"></i> Leading</div><div id="sidebar-lead"></div></div>
+    <button class="sedit" onclick="openPanel()"><i class="ti ti-pencil"></i> Edit data</button>
+    <div class="sfooter">Workplace Safety · May 2026</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="mhdr">
+      <div>
+        <div class="mtitle">
+          <div class="mtitle-icon"><i class="ti ti-layout-dashboard"></i></div>
+          Workplace Safety Dashboard
+        </div>
+        <div class="msub" id="m-period">Office Operations · May 2026</div>
+      </div>
+      <span class="livebadge"><i class="ti ti-circle-filled" style="font-size:7px"></i> Live</span>
+    </div>
+
+    <!-- STATUS PILLS -->
+    <div class="pills" id="status-pills"></div>
+
+    <!-- SAFETY REMINDER TILES -->
+    <div class="reminders">
+      <div class="rem"><div class="rem-ico" style="background:#fcebeb"><i class="ti ti-hard-hat" style="color:#a32d2d"></i></div><div><div class="rem-title">PPE Required</div><div class="rem-text">Hard hats, vests & safety shoes in all work zones at all times</div></div></div>
+      <div class="rem"><div class="rem-ico" style="background:#e6f1fb"><i class="ti ti-fire-extinguisher" style="color:#1a5fa8"></i></div><div><div class="rem-title">Emergency Ready</div><div class="rem-text">Know exit routes & nearest fire extinguisher location</div></div></div>
+      <div class="rem"><div class="rem-ico" style="background:#edf7ed"><i class="ti ti-first-aid-kit" style="color:#2e7d32"></i></div><div><div class="rem-title">Report All Injuries</div><div class="rem-text">Every injury must be reported immediately, no matter how minor</div></div></div>
+      <div class="rem"><div class="rem-ico" style="background:#fef9ec"><i class="ti ti-eye" style="color:#b45309"></i></div><div><div class="rem-title">Near Miss Reporting</div><div class="rem-text">Report near misses — they prevent the next serious incident</div></div></div>
+    </div>
+
+    <!-- LAGGING -->
+    <div class="slbl lag"><i class="ti ti-trending-down"></i> Lagging indicators <span class="sline"></span><span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:9px;opacity:.6">Reactive · measures past outcomes</span></div>
+    <div class="krow" id="lag-kpis"></div>
+
+    <!-- LEADING -->
+    <div class="slbl lead"><i class="ti ti-trending-up"></i> Leading indicators <span class="sline"></span><span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:9px;opacity:.6">Proactive · predicts future performance</span></div>
+    <div class="krow l4" id="lead-kpis"></div>
+
+    <!-- CHARTS -->
+    <div class="slbl ov"><i class="ti ti-chart-bar"></i> Overview <span class="sline"></span></div>
+    <div class="cgrid">
+      <div class="cc">
+        <p class="ct"><span class="ct-ico" style="background:#e6f1fb"><i class="ti ti-chart-bar" style="color:#1a5fa8"></i></span>Monthly injury count</p>
+        <p class="cs">Recordable vs lost time per month</p>
+        <div class="leg"><span><span class="ld" style="background:#378ADD"></span>Recordable</span><span><span class="ld" style="border:2px solid #E24B4A;background:transparent"></span>Lost time</span></div>
+        <div style="position:relative;height:155px"><canvas id="monthlyChart"></canvas></div>
+      </div>
+      <div class="cc">
+        <p class="ct"><span class="ct-ico" style="background:#edf7ed"><i class="ti ti-clock-hour-4" style="color:#2e7d32"></i></span>Man hours trend</p>
+        <p class="cs">Safe hours worked per month (thousands)</p>
+        <div class="leg"><span><span class="ld" style="background:#2e7d32"></span>Man hours (k)</span></div>
+        <div style="position:relative;height:155px"><canvas id="manhrsChart"></canvas></div>
+      </div>
+      <div class="cc">
+        <p class="ct"><span class="ct-ico" style="background:#e6f1fb"><i class="ti ti-clipboard-check" style="color:#1a5fa8"></i></span>Leading completion</p>
+        <p class="cs">% completed vs monthly target</p>
+        <div style="margin-top:5px" id="leading-progress"></div>
+      </div>
+      <div class="cc">
+        <p class="ct"><span class="ct-ico" style="background:#f0edfb"><i class="ti ti-chart-donut" style="color:#533ab7"></i></span>Injury type breakdown</p>
+        <p class="cs">YTD by category</p>
+        <div style="margin-top:5px" id="breakdown-bars"></div>
+      </div>
+      <div class="cc">
+        <p class="ct"><span class="ct-ico" style="background:#fbeaf0"><i class="ti ti-gender-bigender" style="color:#993556"></i></span>Gender breakdown</p>
+        <p class="cs">Injuries by gender, YTD</p>
+        <div class="grow" id="gender-cards"></div>
+        <div class="gbar" id="gender-bar"></div>
+        <div class="gpct" id="gender-pct"></div>
+        <div style="margin-top:9px" id="gender-detail"></div>
+      </div>
+      <div class="cc">
+        <p class="ct"><span class="ct-ico" style="background:#fef9ec"><i class="ti ti-file-report" style="color:#b45309"></i></span>Recent incidents</p>
+        <p class="cs">Recorded safety events</p>
+        <table class="itbl"><thead><tr><th>Date</th><th>Type</th><th>Gender</th><th>Status</th></tr></thead>
+        <tbody id="incidents-body"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PANEL -->
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <div class="ptitle"><i class="ti ti-pencil"></i> Edit dashboard data</div>
+    <div class="ptabs">
+      <button class="ptab active" onclick="switchTab(0)">KPIs</button>
+      <button class="ptab" onclick="switchTab(1)">Leading</button>
+      <button class="ptab" onclick="switchTab(2)">Monthly</button>
+      <button class="ptab" onclick="switchTab(3)">Breakdown</button>
+      <button class="ptab" onclick="switchTab(4)">Gender</button>
+      <button class="ptab" onclick="switchTab(5)">Incidents</button>
+    </div>
+    <div class="tbc active" id="tab0">
+      <div class="hintbox"><i class="ti ti-info-circle"></i> Deltas auto-calculate from this month vs last month.</div>
+      <div class="phd">This month</div>
+      <div class="fr4">
+        <div class="pf2"><label>Man hours (k)</label><input id="e-mh" type="number" value="255"/></div>
+        <div class="pf2"><label>Recordable injuries</label><input id="e-tri" type="number" value="1"/></div>
+        <div class="pf2"><label>Lost time incidents</label><input id="e-lti" type="number" value="0"/></div>
+        <div class="pf2"><label>Days w/o incident</label><input id="e-dni" type="number" value="18"/></div>
+      </div>
+      <div class="fr4">
+        <div class="pf2"><label>First aid cases</label><input id="e-fa" type="number" value="2"/></div>
+        <div class="pf2"><label>Near misses</label><input id="e-nm" type="number" value="4"/></div>
+        <div class="pf2"><label>DART cases</label><input id="e-dart" type="number" value="1"/></div>
+        <div class="pf2"><label>Fatalities</label><input id="e-fat" type="number" value="0"/></div>
+      </div>
+      <div class="phd">Last month (comparison)</div>
+      <div class="fr4">
+        <div class="pf2"><label>Man hours (k)</label><input id="e-mh-p" type="number" value="260"/></div>
+        <div class="pf2"><label>Recordable injuries</label><input id="e-tri-p" type="number" value="1"/></div>
+        <div class="pf2"><label>Lost time incidents</label><input id="e-lti-p" type="number" value="1"/></div>
+        <div class="pf2"><label>Near misses</label><input id="e-nm-p" type="number" value="3"/></div>
+      </div>
+      <div class="fr4">
+        <div class="pf2"><label>First aid cases</label><input id="e-fa-p" type="number" value="3"/></div>
+        <div class="pf2"><label>DART cases</label><input id="e-dart-p" type="number" value="2"/></div>
+        <div class="pf2"><label>Man hours display</label><input id="e-mh-label" value="255k"/></div>
+        <div class="pf2"><label>Period label</label><input id="e-period" value="May 2026 · Office Operations"/></div>
+      </div>
+    </div>
+    <div class="tbc" id="tab1">
+      <div class="hintbox"><i class="ti ti-info-circle"></i> Enter actual vs target for each leading indicator.</div>
+      <div id="leading-inputs"></div>
+      <button class="addbtn" onclick="addLeading()"><i class="ti ti-plus"></i> Add indicator</button>
+    </div>
+    <div class="tbc" id="tab2">
+      <div class="phd">Month labels</div><div class="mg5" id="month-label-inputs"></div>
+      <div class="phd">Recordable injuries</div><div class="mg5" id="rec-inputs"></div>
+      <div class="phd">Lost time incidents</div><div class="mg5" id="lti-inputs"></div>
+      <div class="phd">Man hours (thousands)</div><div class="mg5" id="mh-inputs"></div>
+    </div>
+    <div class="tbc" id="tab3">
+      <div class="phd">Injury categories</div>
+      <div id="breakdown-inputs"></div>
+      <button class="addbtn" onclick="addBreakdown()"><i class="ti ti-plus"></i> Add category</button>
+    </div>
+    <div class="tbc" id="tab4">
+      <div class="phd">Injuries by gender</div>
+      <div class="fr2"><div class="pf2"><label>Male</label><input id="e-gm" type="number" value="5"/></div><div class="pf2"><label>Female</label><input id="e-gf" type="number" value="3"/></div></div>
+      <div class="phd">LTI by gender</div>
+      <div class="fr2"><div class="pf2"><label>Male LTI</label><input id="e-glm" type="number" value="2"/></div><div class="pf2"><label>Female LTI</label><input id="e-glf" type="number" value="1"/></div></div>
+      <div class="phd">Man hours by gender (k)</div>
+      <div class="fr2"><div class="pf2"><label>Male (k)</label><input id="e-mhm" type="number" value="700"/></div><div class="pf2"><label>Female (k)</label><input id="e-mhf" type="number" value="540"/></div></div>
+    </div>
+    <div class="tbc" id="tab5">
+      <div class="phd">Incident records</div>
+      <div id="incident-inputs"></div>
+      <button class="addbtn" onclick="addIncident()"><i class="ti ti-plus"></i> Add incident</button>
+    </div>
+    <div class="pact">
+      <button class="bcancel" onclick="closePanel()">Cancel</button>
+      <button class="bsave" onclick="saveData()">Save & update</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let state={
+  current:{mh:255,tri:1,lti:0,dni:18,fa:2,nm:4,dart:1,fat:0},
+  prev:{mh:260,tri:1,lti:1,fa:3,nm:3,dart:2},
+  mhLabel:'255k',period:'May 2026 · Office Operations',
+  months:['Jan','Feb','Mar','Apr','May'],
+  recordable:[3,2,1,1,1],lostTime:[1,1,0,1,0],manHrs:[240,230,255,260,255],
+  leading:[
+    {label:'Safety inspections',actual:18,target:20,icon:'ti-clipboard-list'},
+    {label:'Toolbox talks',actual:12,target:12,icon:'ti-speakerphone'},
+    {label:'Near miss reports',actual:4,target:5,icon:'ti-eye'},
+    {label:'Training hours',actual:85,target:100,icon:'ti-school'},
+    {label:'Hazard reports',actual:9,target:10,icon:'ti-alert-circle'},
+    {label:'Corrective actions',actual:7,target:8,icon:'ti-tool'},
+    {label:'PPE checks',actual:22,target:25,icon:'ti-helmet'},
+  ],
+  breakdown:[
+    {label:'Slip / trip / fall',val:3,color:'#378ADD',icon:'ti-shoe-off'},
+    {label:'Ergonomic / strain',val:2,color:'#7F77DD',icon:'ti-armchair'},
+    {label:'Struck by object',val:2,color:'#EF9F27',icon:'ti-box'},
+    {label:'Other',val:1,color:'#888780',icon:'ti-dots'}
+  ],
+  gender:{male:5,female:3,ltiMale:2,ltiFemale:1,mhMale:700,mhFemale:540},
+  incidents:[
+    {date:'Apr 28',type:'Slip on wet floor',gender:'Male',sev:'high',sevLabel:'LTI'},
+    {date:'Apr 10',type:'Ergonomic strain',gender:'Female',sev:'med',sevLabel:'Recordable'},
+    {date:'Mar 22',type:'Struck by box',gender:'Male',sev:'med',sevLabel:'Recordable'},
+    {date:'Feb 14',type:'Slip — stairwell',gender:'Male',sev:'high',sevLabel:'LTI'},
+    {date:'Jan 30',type:'Wrist strain',gender:'Female',sev:'low',sevLabel:'First aid'}
+  ]
+};
+
+let monthlyChart,manhrsChart;
+const COLORS=['#378ADD','#7F77DD','#EF9F27','#888780','#5DCAA5','#D85A30','#D4537E'];
+
+function delta(curr,prev,lower=false){
+  if(prev===0)return{text:'— vs last month',cls:'neutral'};
+  const diff=curr-prev;
+  if(diff===0)return{text:'No change vs last month',cls:'neutral'};
+  const pct=Math.round((diff/prev)*100);
+  const sign=diff>0?'+':'';
+  const isGood=lower?diff<0:diff>0;
+  const icon=diff>0?'ti-trending-up':'ti-trending-down';
+  return{text:`${sign}${diff} (${sign}${pct}%) vs last month`,cls:isGood?'good':'bad',icon};
+}
+function calcRate(n,arr){const h=arr.reduce((a,b)=>a+b,0)*1000;return h>0?((n*200000)/h).toFixed(2):'0.00';}
+function pctCol(p){return p>=90?'#2e7d32':p>=70?'#b45309':'#c0392b';}
+
+function renderDashboard(){
+  const c=state.current,p=state.prev;
+  const tri=state.recordable.reduce((a,b)=>a+b,0);
+  const lti=state.lostTime.reduce((a,b)=>a+b,0);
+  const trir=calcRate(tri,state.manHrs);
+  const ltir=calcRate(lti,state.manHrs);
+  const ptrir=calcRate(p.tri,[...state.manHrs.slice(0,-1),p.mh]);
+  const pltir=calcRate(p.lti,[...state.manHrs.slice(0,-1),p.mh]);
+  document.getElementById('s-period').textContent=state.period;
+  document.getElementById('m-period').textContent='Office Operations · '+state.period;
+
+  // STATUS PILLS
+  const pills=[
+    {i:'ti-clock-hour-4',l:state.mhLabel+' safe hrs',c:'green'},
+    {i:'ti-calendar-stats',l:c.dni+' days no incident',c:'blue'},
+    {i:'ti-file-alert',l:tri+' recordable',c:tri>3?'red':'amber'},
+    {i:'ti-user-x',l:lti+' LTI',c:lti>0?'red':'green'},
+    {i:'ti-eye',l:c.nm+' near misses',c:'blue'},
+    {i:'ti-activity',l:'TRIR '+trir,c:+trir>2?'red':+trir>1?'amber':'green'},
+    {i:'ti-helmet',l:'PPE Active',c:'green'},
+    {i:'ti-shield-check',l:'Safety Live',c:'blue'},
+  ];
+  document.getElementById('status-pills').innerHTML=pills.map(p=>`<div class="pill ${p.c}"><i class="ti ${p.i}"></i>${p.l}</div>`).join('');
+
+  // SIDEBAR
+  const slagItems=[
+    {l:'Man hours',v:state.mhLabel,d:delta(c.mh,p.mh,false),i:'ti-clock-hour-4',bg:'rgba(96,180,240,.15)'},
+    {l:'Recordable',v:tri,d:delta(tri,p.tri,true),i:'ti-file-alert',bg:'rgba(226,75,74,.15)'},
+    {l:'LTI',v:lti,d:delta(lti,p.lti,true),i:'ti-user-x',bg:'rgba(226,75,74,.15)'},
+    {l:'Days w/o incident',v:c.dni,d:{text:'Current streak',cls:'neutral'},i:'ti-calendar-stats',bg:'rgba(96,180,240,.15)'},
+    {l:'TRIR',v:trir,d:delta(+trir,+ptrir,true),i:'ti-activity',bg:'rgba(180,83,9,.15)'},
+    {l:'LTIR',v:ltir,d:delta(+ltir,+pltir,true),i:'ti-chart-line',bg:'rgba(180,83,9,.15)'},
+  ];
+  document.getElementById('sidebar-lag').innerHTML=slagItems.map(k=>`
+    <div class="skpi lag">
+      <div class="skpi-ico" style="background:${k.bg}"><i class="ti ${k.i}" style="color:#fff"></i></div>
+      <div class="skpi-body"><div class="skpi-lbl">${k.l}</div><div class="skpi-val">${k.v}</div><div class="skpi-d ${k.d.cls}">${k.d.text}</div></div>
+    </div>`).join('');
+
+  const totPct=Math.round(state.leading.reduce((a,l)=>a+(l.target>0?Math.min(1,l.actual/l.target):0),0)/state.leading.length*100);
+  document.getElementById('sidebar-lead').innerHTML=`
+    <div class="skpi lead"><div class="skpi-ico" style="background:rgba(55,138,221,.15)"><i class="ti ti-eye" style="color:#60b4f0"></i></div><div class="skpi-body"><div class="skpi-lbl">Near misses</div><div class="skpi-val">${c.nm}</div><div class="skpi-d ${delta(c.nm,p.nm,false).cls}">${delta(c.nm,p.nm,false).text}</div></div></div>
+    <div class="skpi lead"><div class="skpi-ico" style="background:rgba(55,138,221,.15)"><i class="ti ti-clipboard-check" style="color:#60b4f0"></i></div><div class="skpi-body"><div class="skpi-lbl">Overall completion</div><div class="skpi-val">${totPct}%</div><div class="skpi-d ${totPct>=90?'good':totPct>=70?'warn':'bad'}">of monthly targets</div></div></div>`;
+
+  // LAG KPIs
+  const lagD=[
+    {l:'Recordable injuries',v:tri,d:delta(tri,p.tri,true),i:'ti-file-alert',ibg:'#fdf0ee',ic:'#c0392b'},
+    {l:'Lost time incidents',v:lti,d:delta(lti,p.lti,true),i:'ti-user-x',ibg:'#fdf0ee',ic:'#c0392b'},
+    {l:'First aid cases',v:c.fa,d:delta(c.fa,p.fa,true),i:'ti-first-aid-kit',ibg:'#edf7ed',ic:'#2e7d32'},
+    {l:'DART cases',v:c.dart,d:delta(c.dart,p.dart,true),i:'ti-wheelchair',ibg:'#fef9ec',ic:'#b45309'},
+    {l:'Fatalities',v:c.fat,d:{text:'Target: 0',cls:c.fat===0?'good':'bad'},i:'ti-alert-triangle',ibg:'#fdf0ee',ic:'#c0392b'},
+    {l:'Days w/o incident',v:c.dni,d:{text:'Current streak',cls:'neutral'},i:'ti-calendar-stats',ibg:'#eaf2fc',ic:'#1a5fa8'},
+    {l:'TRIR',v:trir,d:delta(+trir,+ptrir,true),i:'ti-activity',ibg:'#f0edfb',ic:'#533ab7'},
+    {l:'LTIR',v:ltir,d:delta(+ltir,+pltir,true),i:'ti-chart-line',ibg:'#fef9ec',ic:'#b45309'},
+  ];
+  document.getElementById('lag-kpis').innerHTML=lagD.map(k=>`
+    <div class="kpi lag">
+      <i class="ti ${k.i} kpi-bg-icon" style="color:${k.ic}"></i>
+      <div class="kpi-lbl"><span class="kpi-lbl-badge" style="background:${k.ibg}"><i class="ti ${k.i}" style="color:${k.ic};font-size:9px"></i></span>${k.l}</div>
+      <div class="kpi-val">${k.v}</div>
+      <div class="kpi-d ${k.d.cls}">${k.d.icon?`<i class="ti ${k.d.icon}"></i> `:''} ${k.d.text}</div>
+    </div>`).join('');
+
+  // LEAD KPIs
+  const l=state.leading;
+  const leadD=[
+    {l:'Near miss reports',v:c.nm,d:delta(c.nm,p.nm,false),i:'ti-eye',ibg:'#eaf2fc',ic:'#1a5fa8'},
+    {l:'Safety inspections',v:`${l[0].actual}/${l[0].target}`,d:{text:`${Math.round(l[0].actual/l[0].target*100)}% of target`,cls:l[0].actual>=l[0].target?'good':'warn'},i:'ti-clipboard-check',ibg:'#edf7ed',ic:'#2e7d32'},
+    {l:'Toolbox talks',v:`${l[1].actual}/${l[1].target}`,d:{text:`${Math.round(l[1].actual/l[1].target*100)}% of target`,cls:l[1].actual>=l[1].target?'good':'warn'},i:'ti-speakerphone',ibg:'#eaf2fc',ic:'#1a5fa8'},
+    {l:'Training hours',v:`${l[3].actual}h`,d:{text:`Target: ${l[3].target}h`,cls:l[3].actual>=l[3].target?'good':'warn'},i:'ti-school',ibg:'#fef9ec',ic:'#b45309'},
+  ];
+  document.getElementById('lead-kpis').innerHTML=leadD.map(k=>`
+    <div class="kpi lead">
+      <i class="ti ${k.i} kpi-bg-icon" style="color:${k.ic}"></i>
+      <div class="kpi-lbl"><span class="kpi-lbl-badge" style="background:${k.ibg}"><i class="ti ${k.i}" style="color:${k.ic};font-size:9px"></i></span>${k.l}</div>
+      <div class="kpi-val">${k.v}</div>
+      <div class="kpi-d ${k.d.cls}">${k.d.icon?`<i class="ti ${k.d.icon}"></i> `:''} ${k.d.text}</div>
+    </div>`).join('');
+
+  // PROGRESS
+  document.getElementById('leading-progress').innerHTML=state.leading.map(li=>{
+    const pct=li.target>0?Math.min(100,Math.round(li.actual/li.target*100)):0;
+    const col=pctCol(pct);
+    return `<div class="prow"><span class="pl"><i class="ti ${li.icon||'ti-circle'}" style="font-size:11px;color:${col};flex-shrink:0"></i>${li.label}</span><div class="pbg"><div class="pf" style="width:${pct}%;background:${col}"></div></div><span class="ppct" style="color:${col}">${pct}%</span></div>`;
+  }).join('');
+
+  // BREAKDOWN
+  const tbD=state.breakdown.reduce((a,b)=>a+b.val,0);
+  document.getElementById('breakdown-bars').innerHTML=state.breakdown.map(b=>`
+    <div class="ytdr"><span class="ytdl"><i class="ti ${b.icon||'ti-circle'}" style="font-size:11px;color:${b.color};flex-shrink:0"></i>${b.label}</span><div class="ytdbg"><div class="ytdf" style="width:${tbD?Math.round(b.val/tbD*100):0}%;background:${b.color}"></div></div><span class="ytdv">${b.val}</span></div>`).join('');
+
+  // GENDER
+  const g=state.gender;
+  const gt=g.male+g.female;
+  const mp=gt?Math.round(g.male/gt*100):50;
+  document.getElementById('gender-cards').innerHTML=`
+    <div class="gh m"><div class="gn m">${g.male}</div><div class="gl m"><i class="ti ti-gender-male"></i> Male</div></div>
+    <div class="gh f"><div class="gn f">${g.female}</div><div class="gl f"><i class="ti ti-gender-female"></i> Female</div></div>`;
+  document.getElementById('gender-bar').innerHTML=`<div class="gbm" style="width:${mp}%"></div><div class="gbf"></div>`;
+  document.getElementById('gender-pct').innerHTML=`<span>${mp}% male</span><span>${100-mp}% female</span>`;
+  const mT=g.mhMale>0?((g.male*200000)/(g.mhMale*1000)).toFixed(2):'—';
+  const fT=g.mhFemale>0?((g.female*200000)/(g.mhFemale*1000)).toFixed(2):'—';
+  document.getElementById('gender-detail').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;font-size:10px;text-align:center;color:#9c9a94;gap:3px">
+      <span></span><span style="color:#1a5fa8;font-weight:600"><i class="ti ti-gender-male"></i> Male</span><span style="color:#993556;font-weight:600"><i class="ti ti-gender-female"></i> Female</span>
+      <span style="text-align:left"><i class="ti ti-user-x" style="font-size:10px"></i> LTI</span><span style="color:#1a5fa8">${g.ltiMale}</span><span style="color:#993556">${g.ltiFemale}</span>
+      <span style="text-align:left"><i class="ti ti-clock" style="font-size:10px"></i> Man hrs</span><span style="color:#1a5fa8">${g.mhMale}k</span><span style="color:#993556">${g.mhFemale}k</span>
+      <span style="text-align:left"><i class="ti ti-activity" style="font-size:10px"></i> TRIR</span><span style="color:#1a5fa8">${mT}</span><span style="color:#993556">${fT}</span>
+    </div>`;
+
+  // INCIDENTS
+  const sevIco={low:'ti-bandage',med:'ti-file-alert',high:'ti-ambulance'};
+  document.getElementById('incidents-body').innerHTML=state.incidents.map(i=>`
+    <tr>
+      <td>${i.date}</td><td>${i.type}</td>
+      <td><span class="sev" style="${i.gender==='Male'?'background:#eaf2fc;color:#1a5fa8':'background:#fbeaf0;color:#993556'}"><i class="ti ${i.gender==='Male'?'ti-gender-male':'ti-gender-female'}"></i>${i.gender}</span></td>
+      <td><span class="sev ${i.sev}"><i class="ti ${sevIco[i.sev]}"></i>${i.sevLabel}</span></td>
+    </tr>`).join('');
+
+  if(monthlyChart){monthlyChart.data.labels=state.months;monthlyChart.data.datasets[0].data=state.recordable;monthlyChart.data.datasets[1].data=state.lostTime;monthlyChart.update();}
+  if(manhrsChart){manhrsChart.data.labels=state.months;manhrsChart.data.datasets[0].data=state.manHrs;manhrsChart.update();}
+}
+
+function renderLeadingInputs(){
+  document.getElementById('leading-inputs').innerHTML=state.leading.map((l,i)=>`
+    <div class="icard"><div class="ichd">Indicator ${i+1} <button class="delbtn" onclick="delLeading(${i})"><i class="ti ti-trash"></i></button></div>
+    <div class="fr3"><div class="pf2" style="grid-column:1/3"><label>Name</label><input class="li-label" data-idx="${i}" value="${l.label}"/></div><div class="pf2"><label>Actual</label><input class="li-actual" type="number" data-idx="${i}" value="${l.actual}"/></div></div>
+    <div style="margin-top:5px"><div class="pf2"><label>Monthly target</label><input class="li-target" type="number" data-idx="${i}" value="${l.target}"/></div></div></div>`).join('');
+}
+function renderIncidentInputs(){
+  document.getElementById('incident-inputs').innerHTML=state.incidents.map((inc,i)=>`
+    <div class="icard"><div class="ichd">Incident ${i+1} <button class="delbtn" onclick="delIncident(${i})"><i class="ti ti-trash"></i></button></div>
+    <div class="fr3"><div class="pf2"><label>Date</label><input class="inc-date" data-idx="${i}" value="${inc.date}"/></div><div class="pf2"><label>Gender</label><select class="inc-gender" data-idx="${i}"><option ${inc.gender==='Male'?'selected':''}>Male</option><option ${inc.gender==='Female'?'selected':''}>Female</option></select></div><div class="pf2"><label>Status</label><select class="inc-sev" data-idx="${i}"><option value="low|First aid" ${inc.sevLabel==='First aid'?'selected':''}>First aid</option><option value="med|Recordable" ${inc.sevLabel==='Recordable'?'selected':''}>Recordable</option><option value="high|LTI" ${inc.sevLabel==='LTI'?'selected':''}>LTI</option></select></div></div>
+    <div class="pf2" style="margin-top:5px"><label>Description</label><input class="inc-type" data-idx="${i}" value="${inc.type}"/></div></div>`).join('');
+}
+function buildPanelInputs(){
+  const c=state.current,p=state.prev;
+  ['mh','tri','lti','dni','fa','nm','dart','fat'].forEach(k=>{document.getElementById('e-'+k).value=c[k]??0;});
+  ['mh','tri','lti','fa','nm','dart'].forEach(k=>{const el=document.getElementById('e-'+k+'-p');if(el)el.value=p[k]??0;});
+  document.getElementById('e-mh-label').value=state.mhLabel;
+  document.getElementById('e-period').value=state.period;
+  const mk=(id,arr,type='number')=>{document.getElementById(id).innerHTML=state.months.map((m,i)=>`<div class="mc"><label>${m}</label><input type="${type}" value="${arr[i]}" data-idx="${i}"/></div>`).join('');};
+  mk('month-label-inputs',state.months,'text');mk('rec-inputs',state.recordable);mk('lti-inputs',state.lostTime);mk('mh-inputs',state.manHrs);
+  document.getElementById('breakdown-inputs').innerHTML=state.breakdown.map((b,i)=>`<div class="fr2"><div class="pf2"><label>Category</label><input class="bd-label" data-idx="${i}" value="${b.label}"/></div><div class="pf2"><label>Count</label><input class="bd-val" type="number" data-idx="${i}" value="${b.val}"/></div></div>`).join('');
+  const gmap={gm:'male',gf:'female',glm:'ltiMale',glf:'ltiFemale',mhm:'mhMale',mhf:'mhFemale'};
+  Object.keys(gmap).forEach(k=>{document.getElementById('e-'+k).value=state.gender[gmap[k]];});
+  renderLeadingInputs();renderIncidentInputs();
+}
+function addLeading(){state.leading.push({label:'New indicator',actual:0,target:10,icon:'ti-circle'});renderLeadingInputs();}
+function delLeading(i){state.leading.splice(i,1);renderLeadingInputs();}
+function addBreakdown(){state.breakdown.push({label:'New category',val:0,color:COLORS[state.breakdown.length%COLORS.length],icon:'ti-circle'});buildPanelInputs();switchTab(3);}
+function addIncident(){state.incidents.push({date:'',type:'',gender:'Male',sev:'low',sevLabel:'First aid'});renderIncidentInputs();}
+function delIncident(i){state.incidents.splice(i,1);renderIncidentInputs();}
+function switchTab(n){document.querySelectorAll('.ptab').forEach((t,i)=>t.classList.toggle('active',i===n));document.querySelectorAll('.tbc').forEach((c,i)=>c.classList.toggle('active',i===n));}
+function openPanel(){buildPanelInputs();document.getElementById('overlay').classList.add('open');}
+function closePanel(){document.getElementById('overlay').classList.remove('open');}
+function saveData(){
+  const g=k=>+document.getElementById(k).value;
+  state.current={mh:g('e-mh'),tri:g('e-tri'),lti:g('e-lti'),dni:g('e-dni'),fa:g('e-fa'),nm:g('e-nm'),dart:g('e-dart'),fat:g('e-fat')};
+  state.prev={mh:g('e-mh-p'),tri:g('e-tri-p'),lti:g('e-lti-p'),fa:g('e-fa-p'),nm:g('e-nm-p'),dart:g('e-dart-p')};
+  state.mhLabel=document.getElementById('e-mh-label').value;
+  state.period=document.getElementById('e-period').value;
+  document.querySelectorAll('#month-label-inputs input').forEach(inp=>{state.months[+inp.dataset.idx]=inp.value;});
+  document.querySelectorAll('#rec-inputs input').forEach(inp=>{state.recordable[+inp.dataset.idx]=+inp.value;});
+  document.querySelectorAll('#lti-inputs input').forEach(inp=>{state.lostTime[+inp.dataset.idx]=+inp.value;});
+  document.querySelectorAll('#mh-inputs input').forEach(inp=>{state.manHrs[+inp.dataset.idx]=+inp.value;});
+  document.querySelectorAll('.bd-label').forEach(inp=>{state.breakdown[+inp.dataset.idx].label=inp.value;});
+  document.querySelectorAll('.bd-val').forEach(inp=>{state.breakdown[+inp.dataset.idx].val=+inp.value;});
+  document.querySelectorAll('.li-label').forEach(inp=>{state.leading[+inp.dataset.idx].label=inp.value;});
+  document.querySelectorAll('.li-actual').forEach(inp=>{state.leading[+inp.dataset.idx].actual=+inp.value;});
+  document.querySelectorAll('.li-target').forEach(inp=>{state.leading[+inp.dataset.idx].target=+inp.value;});
+  const gmap={gm:'male',gf:'female',glm:'ltiMale',glf:'ltiFemale',mhm:'mhMale',mhf:'mhFemale'};
+  Object.keys(gmap).forEach(k=>{state.gender[gmap[k]]=g('e-'+k);});
+  document.querySelectorAll('.inc-date').forEach(inp=>{state.incidents[+inp.dataset.idx].date=inp.value;});
+  document.querySelectorAll('.inc-type').forEach(inp=>{state.incidents[+inp.dataset.idx].type=inp.value;});
+  document.querySelectorAll('.inc-gender').forEach(sel=>{state.incidents[+sel.dataset.idx].gender=sel.value;});
+  document.querySelectorAll('.inc-sev').forEach(sel=>{const[s,l]=sel.value.split('|');state.incidents[+sel.dataset.idx].sev=s;state.incidents[+sel.dataset.idx].sevLabel=l;});
+  closePanel();renderDashboard();
+}
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target===document.getElementById('overlay'))closePanel();});
+window.addEventListener('DOMContentLoaded',()=>{
+  monthlyChart=new Chart(document.getElementById('monthlyChart'),{type:'bar',data:{labels:state.months,datasets:[{label:'Recordable',data:state.recordable,backgroundColor:'#378ADD',borderRadius:4},{label:'Lost time',data:state.lostTime,backgroundColor:'transparent',borderColor:'#E24B4A',borderWidth:2,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#9c9a94'}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:10},color:'#9c9a94',stepSize:1},min:0,max:5}}}});
+  manhrsChart=new Chart(document.getElementById('manhrsChart'),{type:'line',data:{labels:state.months,datasets:[{label:'Man hours',data:state.manHrs,borderColor:'#2e7d32',backgroundColor:'rgba(46,125,50,0.07)',borderWidth:2,pointRadius:3,pointBackgroundColor:'#2e7d32',fill:true,tension:0.35}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#9c9a94'}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:10},color:'#9c9a94',callback:v=>v+'k'},min:180,max:300}}}});
+  renderDashboard();
+});
+</script>
+</body>
+</html>
